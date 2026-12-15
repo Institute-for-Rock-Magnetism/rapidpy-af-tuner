@@ -2525,4 +2525,8 @@ def main() -> int:
     window = MainWindow()
     set_app_icon(window, "af_tuner_icon.ico", _assets_dir())
     window.show()
+    from rapidpy_common.updates import start_module_updates
+    from . import __version__
+
+    start_module_updates(window, "af_tuner", "RapidPy AF Tuner", __version__)
     return exec_with_closeout(window)
