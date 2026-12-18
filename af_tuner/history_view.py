@@ -904,8 +904,24 @@ class AfHistoryView(QtWidgets.QWidget):
     # UI Construction
     # ------------------------------------------------------------------
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        compact = event.size().width() < 1280
+        direction = QtWidgets.QBoxLayout.TopToBottom if compact else QtWidgets.QBoxLayout.LeftToRight
+        for row in (self._heading, self._filters):
+            row.setDirection(direction)
+        self._bottom_splitter.setOrientation(QtCore.Qt.Vertical if compact else QtCore.Qt.Horizontal)
+
     def _build_ui(self) -> None:
-        root = QtWidgets.QVBoxLayout(self)
+        outer = QtWidgets.QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QtWidgets.QScrollArea()
+        scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
+        scroll.setWidgetResizable(True)
+        outer.addWidget(scroll)
+        content = QtWidgets.QWidget()
+        scroll.setWidget(content)
+        root = QtWidgets.QVBoxLayout(content)
         root.setContentsMargins(10, 8, 10, 8)
         root.setSpacing(8)
 
@@ -951,7 +967,10 @@ class AfHistoryView(QtWidgets.QWidget):
         layout.setSpacing(7)
 
         # Top title + action row
+        self._heading = QtWidgets.QHBoxLayout()
+        layout.addLayout(self._heading)
         top_row = QtWidgets.QHBoxLayout()
+        self._heading.addLayout(top_row)
         top_row.setSpacing(8)
         title = QtWidgets.QLabel("AF Firing History")
         title.setObjectName("historyTitle")
@@ -967,6 +986,8 @@ class AfHistoryView(QtWidgets.QWidget):
         self.storage_hint.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
         top_row.addWidget(self.storage_hint)
         top_row.addStretch(1)
+        top_row = QtWidgets.QHBoxLayout()
+        self._heading.addLayout(top_row)
 
         self.chk_auto_refresh = _GlassCheckBox("Auto-refresh")
         self.chk_auto_refresh.setChecked(True)
@@ -986,9 +1007,10 @@ class AfHistoryView(QtWidgets.QWidget):
         self.btn_export_csv.setEnabled(False)
         self.btn_export_csv.clicked.connect(self._on_export_clicked)
         top_row.addWidget(self.btn_export_csv)
-        layout.addLayout(top_row)
 
         # Filter controls row
+        self._filters = QtWidgets.QHBoxLayout()
+        layout.addLayout(self._filters)
         filter_row = QtWidgets.QHBoxLayout()
         filter_row.setSpacing(8)
 
@@ -1002,7 +1024,7 @@ class AfHistoryView(QtWidgets.QWidget):
         self.start_date_edit.setCalendarPopup(True)
         self.start_date_edit.setDisplayFormat("yyyy-MM-dd")
         self.start_date_edit.setEnabled(False)
-        self.start_date_edit.setFixedWidth(104)
+        self.start_date_edit.setMinimumWidth(120)
         self.start_date_edit.dateChanged.connect(self._on_filter_changed)
         filter_row.addWidget(self.start_date_edit)
 
@@ -1014,7 +1036,7 @@ class AfHistoryView(QtWidgets.QWidget):
         self.end_date_edit.setCalendarPopup(True)
         self.end_date_edit.setDisplayFormat("yyyy-MM-dd")
         self.end_date_edit.setEnabled(False)
-        self.end_date_edit.setFixedWidth(104)
+        self.end_date_edit.setMinimumWidth(120)
         self.end_date_edit.dateChanged.connect(self._on_filter_changed)
         filter_row.addWidget(self.end_date_edit)
 
@@ -1027,6 +1049,9 @@ class AfHistoryView(QtWidgets.QWidget):
             filter_row, "Coil:", [("All", None), ("Axial", "axial"), ("Transverse", "transverse"), ("Off", "off")],
             min_width=92,
         )
+        self._filters.addLayout(filter_row)
+        filter_row = QtWidgets.QHBoxLayout()
+        filter_row.setSpacing(8)
         self.outcome_combo = self._make_filter_combo(
             filter_row, "Outcome:", [("All", None), ("OK", "ok"), ("Aborted", "aborted"), ("Fault", "fault")],
             min_width=86,
@@ -1054,7 +1079,7 @@ class AfHistoryView(QtWidgets.QWidget):
         filter_row.addWidget(self.chk_loopback_only)
 
         filter_row.addStretch(1)
-        layout.addLayout(filter_row)
+        self._filters.addLayout(filter_row)
         return card
 
     def _make_filter_combo(
@@ -1347,6 +1372,7 @@ class AfHistoryView(QtWidgets.QWidget):
         pf_layout.addWidget(self.wave_plot)
         wave_hint = QtWidgets.QLabel(WAVEFORM_HINT)
         wave_hint.setObjectName("hintText")
+        wave_hint.setWordWrap(True)
         pf_layout.addWidget(wave_hint)
         layout.addWidget(plot_frame, stretch=1)
         return card
